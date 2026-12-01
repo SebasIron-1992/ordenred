@@ -1,0 +1,37 @@
+% Marco teórico · introducción (≈ 1 pág.). Autor: rol 7.
+\subsection{El lenguaje natural como proceso estocástico}\label{sec:marco-intro}
+
+El lenguaje natural no es un lenguaje formal: la misma intención admite muchas formulaciones («bloquea el
+SSH desde la red de invitados», «niega el puerto 22 a los invitados»), una misma oración admite varias
+estructuras y el texto real trae errores de tecleo y palabras que nunca se vieron. Por eso el capítulo 24
+de \aima\ no trata el lenguaje con reglas rígidas sino con \emph{modelos de lenguaje}: distribuciones de
+probabilidad sobre cadenas, árboles y significados que se estiman a partir de datos y con las que se decide
+la interpretación más probable \cite{aima}.
+
+Esa mirada conecta directamente con el curso. Una oración es la realización de un proceso estocástico
+discreto: un modelo de n-gramas es una cadena de Markov de orden $n-1$ sobre las palabras; un modelo oculto
+de Markov (HMM) añade un proceso de estados ocultos (las categorías gramaticales) que emite las palabras
+observadas; una gramática libre de contexto probabilística (PCFG) es un proceso de ramificación que genera
+árboles, cuya probabilidad es el producto de las probabilidades de las reglas usadas. En los tres casos se
+repiten las mismas ideas:
+\begin{itemize}
+\item \textbf{Estimación por máxima verosimilitud} a partir de conteos, corregida por \emph{suavizado} para
+  no asignar probabilidad cero a lo que no se observó (Laplace, \emph{backoff}, interpolación).
+\item \textbf{Inferencia por programación dinámica}: la probabilidad conjunta se factoriza gracias a
+  supuestos de independencia (Markov en las cadenas, independencia de contexto en la PCFG), de modo que la
+  secuencia de estados más probable (Viterbi) y el árbol más probable (CYK) se obtienen en tiempo
+  polinomial en lugar de enumerar un número exponencial de alternativas.
+\item \textbf{Decisión bayesiana}: la salida es $\argmax_y \prob(y \mid x)$, ya sea la intención de la
+  orden, la palabra que el usuario quiso escribir (canal ruidoso, $\prob(w)\,\prob(x \mid w)$) o el árbol
+  de análisis.
+\item \textbf{Evaluación estadística}: como los modelos se entrenan con muestras y las órdenes de prueba
+  son también una muestra, los resultados se reportan con intervalos de confianza sobre varias semillas.
+\end{itemize}
+
+OrdenRed aplica estas técnicas a un dominio cerrado pero realista, la administración de \emph{firewalls}:
+la salida no es una paráfrasis sino una regla ejecutable de iptables o una ACL extendida de Cisco, de modo
+que cada etapa se puede verificar contra un valor de oro. Las subsecciones siguientes presentan cada técnica
+en el orden en que la usa el sistema: n-gramas y corrección ortográfica
+(§\ref{sec:marco-ngramas}), clasificación de la intención y etiquetado con HMM
+(§\ref{sec:marco-clasificacion}), análisis sintáctico con PCFG y CYK (§\ref{sec:marco-pcfg}) y
+semántica con gramáticas aumentadas (§\ref{sec:marco-semantica}).

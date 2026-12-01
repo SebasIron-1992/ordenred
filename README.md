@@ -41,6 +41,19 @@ contenedor (como `/tmp/e4`); si no, Git Bash las convierte en rutas de Windows y
 En Linux, si su usuario no tiene el uid 1000, construya la imagen con su uid para que los archivos creados en
 el montaje le pertenezcan: `docker compose build --build-arg UID=$(id -u)`.
 
+## Experimentos e informe
+
+```bash
+PYTHONPATH=src python3 experimentos/runner.py --listar                        # estado de E1–E5
+PYTHONPATH=src python3 experimentos/runner.py E4 --fixtures --semillas 2 --figuras   # prueba de humo
+PYTHONPATH=src python3 experimentos/runner.py todos --semillas 5 --figuras    # corrida del informe
+cd informe && latexmk -pdf main.tex                                           # PDF único
+python3 informe/empaquetar.py                                                 # .zip de la entrega
+```
+
+Protocolos y contrato de cada escenario: [experimentos/PROTOCOLOS.md](experimentos/PROTOCOLOS.md).
+Entrega: [informe/ENTREGA.md](informe/ENTREGA.md). Sustentación: [informe/sustentacion/](informe/sustentacion/README.md).
+
 `tests/test_contratos.py` lista en `PENDIENTES` los métodos que aún son *stubs*. Al implementar uno,
 **quítelo de la lista**: la prueba falla si un método implementado sigue listado.
 
