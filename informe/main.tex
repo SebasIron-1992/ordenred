@@ -1,0 +1,108 @@
+% Informe único del proyecto OrdenRed. Edita: rol 7. Cada autor escribe en secciones/<x>.tex (ver
+% DIVISION_DE_TRABAJO.md §5). Compilar desde esta carpeta:  latexmk -pdf main.tex   (o pdflatex dos veces)
+% Las figuras salen de ../experimentos/figuras/ (las regenera experimentos/runner.py --figuras).
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noquoting,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+% Caracteres Unicode que aparecen en el texto de los autores
+\DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\to}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{csquotes}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-separator={.}, group-minimum-digits=4}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+
+\setlength{\emergencystretch}{2em}  % evita líneas desbordadas con palabras largas y \codigo
+
+\graphicspath{{../experimentos/figuras/}{figuras/}}
+
+% --- Notación (la del libro: P(·) probabilidad, mayúsculas para variables aleatorias) -----------------
+\newcommand{\Prob}{\mathbf{P}}
+\newcommand{\prob}{P}
+\newcommand{\argmax}{\operatorname*{argmax}}
+\newcommand{\codigo}[1]{\texttt{#1}}
+\newcommand{\aima}{\textit{AIMA}}
+
+% --- Marcas de trabajo pendiente: en la versión final \pendientesfalse hace que fallen al compilar -----
+\newif\ifpendientes \pendientestrue
+\newcommand{\pendiente}[1]{%
+  \ifpendientes\textcolor{red}{\textbf{[Pendiente: #1]}}%
+  \else\PackageError{informe}{Queda un pendiente: #1}{Complete el texto antes de entregar}\fi}
+
+% --- Figura que tolera que el escenario aún no se haya corrido --------------------------------------
+% \figura[ancho]{archivo-sin-extensión}{leyenda}{etiqueta}
+\newcommand{\figura}[4][0.62\linewidth]{%
+  \begin{figure}[htbp]\centering
+    \IfFileExists{../experimentos/figuras/#2.pdf}%
+      {\includegraphics[width=#1]{#2}}%
+      {\fbox{\parbox[c][4cm][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{\centering\small\textcolor{red}{Figura \codigo{\detokenize{#2}} aún no generada}\\
+        \codigo{runner.py --figuras}}}}%
+    \caption{#3}\label{#4}
+  \end{figure}}
+
+\lstset{basicstyle=\ttfamily\small, breaklines=true, columns=fullflexible, frame=single,
+        literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1
+                 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1 {«}{{\guillemotleft}}1
+                 {»}{{\guillemotright}}1 {—}{{---}}1 {–}{{--}}1 {·}{{\textperiodcentered}}1}
+
+\title{OrdenRed: traducción probabilística de órdenes en español a reglas de \emph{firewall}}
+\author{Grupo del curso de Modelos Estocásticos y Simulación}
+\date{7 de diciembre de 2026}
+
+\begin{document}
+
+\input{secciones/portada}
+\input{secciones/resumen}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+\section{Marco teórico}\label{sec:marco}
+\input{secciones/a_marco_introduccion}  % rol 7
+\input{secciones/a_marco_ngramas}       % rol 3
+\input{secciones/a_marco_clasificacion} % rol 4
+\input{secciones/a_marco_pcfg}          % rol 1
+\input{secciones/a_marco_semantica}     % rol 2
+
+\section{Descripción y justificación del problema}\label{sec:problema}
+\input{secciones/b_problema}            % rol 5
+
+\section{Diseño de la aplicación}\label{sec:diseno}
+\input{secciones/c_diseno}              % rol 6
+
+\section{Código fuente}\label{sec:codigo}
+\input{secciones/d_codigo}              % rol 6
+
+\section{Manuales}\label{sec:manuales}
+\input{secciones/e_manual_usuario}      % rol 6
+\input{secciones/e_manual_tecnico}      % rol 6 + cada dueño su módulo
+
+\section{Escenarios de prueba y análisis}\label{sec:escenarios}
+\input{secciones/f_escenarios}          % rol 7
+
+\section{Conclusiones y trabajo futuro}\label{sec:conclusiones}
+\input{secciones/conclusiones}          % rol 7
+
+\input{secciones/referencias}
+
+\end{document}

@@ -1,0 +1,25 @@
+% Manual técnico. Autor: rol 6; cada dueño escribe su módulo. Reemplace los \pendiente por el texto; mantenga la etiqueta \label.
+\subsection{Manual técnico}\label{sec:manual-tecnico}
+\pendiente{Rol 6: visión general y contratos C1–C8. Luego una subsección por módulo (≈ 1 pág. cada una, la escribe su dueño): tokenizador (5), n-gramas y corrector (3), clasificadores y HMM (4), árbol, PCFG y CYK (1), semántica, objetos y generador de reglas (2), \emph{pipeline}, CLI y GUI (6), experimentos (7). Cada una: responsabilidad, API pública, formato de archivos, cómo extenderla, pruebas.}
+
+\subsubsection{Módulo de experimentos (rol 7)}
+El directorio \codigo{experimentos/} contiene el ejecutor de escenarios y su análisis estadístico.
+\begin{itemize}
+\item \codigo{runner.py}: registro de los escenarios E1–E5. Cada escenario es una función
+  \codigo{correr(semilla, opciones)} que devuelve filas planas etiquetadas con su tabla; el ejecutor la
+  llama con cada semilla, escribe un CSV crudo por tabla y un CSV de resumen con una fila por
+  (grupo, métrica) con $n$, media, desviación e intervalo de confianza. Los escenarios que aún dependen de
+  código o datos de otro rol se informan como «pendientes» sin detener a los demás.
+\item \codigo{estadistica.py}: intervalo $t$ de Student para la media sobre semillas,
+  $\bar x \pm t_{0{,}975,\,n-1}\, s/\sqrt n$, y de Wilson para proporciones. Como la biblioteca estándar
+  no trae la distribución $t$, su función de distribución se calcula con la beta incompleta regularizada,
+  $F(t) = 1 - \tfrac12 I_{\nu/(\nu+t^2)}(\nu/2, 1/2)$ para $t \ge 0$, evaluada con la fracción continua de
+  Lentz \cite{numrec}, y el cuantil se obtiene por bisección.
+\item \codigo{metricas.py}: comparación de un \codigo{Resultado} con un registro de oro en cinco niveles
+  (intención, árbol, formas lógicas, iptables, ACL).
+\item \codigo{figuras.py}: todas las figuras con un único estilo, a partir de los CSV de resumen, de modo
+  que se pueden regenerar sin repetir los experimentos.
+\item \codigo{PROTOCOLOS.md}: hipótesis, variables, métricas y contrato de cada escenario, fijados antes
+  de correrlos.
+\end{itemize}
+Uso: \codigo{PYTHONPATH=src python3 experimentos/runner.py todos --semillas 5 --figuras}.

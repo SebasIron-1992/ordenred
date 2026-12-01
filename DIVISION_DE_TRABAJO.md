@@ -517,14 +517,26 @@ explicar qué pasa en cada etapa con una orden de ejemplo.
 - **Entrega a:** profesor (PDF, `.zip`, correo); grupo (guía de sustentación).
 
 **Tareas**
-- [ ] **Mar 24–Mié 25:** `informe/main.tex`: plantilla con portada (UNAL, asignatura, profesor, integrantes), índice y una sección por literal (§5); cada autor escribe en `secciones/<x>.tex`.
-- [ ] **Mié 25–Sáb 28:** `experimentos/runner.py`: correr un escenario con varias semillas (≥ 5), guardar CSV, calcular media e intervalo de confianza del 95 %; funciones de figuras con matplotlib en estilo único.
-- [ ] **Sáb 28–Dom 29:** **protocolo de cada escenario** E1–E5 (§6): hipótesis, variables, métricas, configuración y figuras esperadas. Lo revisan los dueños de cada módulo.
+- [x] **Mar 24–Mié 25:** `informe/main.tex`: plantilla con portada (UNAL, asignatura, profesor, integrantes), índice y una sección por literal (§5); cada autor escribe en `secciones/<x>.tex`.
+- [x] **Mié 25–Sáb 28:** `experimentos/runner.py`: correr un escenario con varias semillas (≥ 5), guardar CSV, calcular media e intervalo de confianza del 95 %; funciones de figuras con matplotlib en estilo único.
+- [x] **Sáb 28–Dom 29:** **protocolo de cada escenario** E1–E5 (§6): hipótesis, variables, métricas, configuración y figuras esperadas. Lo revisan los dueños de cada módulo.
 - [ ] **Mar 1–Vie 4:** correr E1–E5 con el código congelado; figuras y tablas; **análisis de resultados** con los dueños de cada módulo.
 - [ ] **Jue 3–Sáb 5:** integrar todas las secciones; coherencia de notación (misma notación de probabilidades que el libro); referencias; resumen ≤ 250 palabras.
 - [ ] **Vie 4:** recoger los **datos completos** de los 7 (nombre como aparece en el SIA, documento, código, correo UNAL) y la frase del rol de cada uno.
 - [ ] **Sáb 5–Dom 6:** guía de sustentación (§7), simulacros 1 y 2.
 - [ ] **Lun 7:** `.zip` (PDF + código + datos + `requirements.txt`) y redacción del correo; lo envía un solo integrante.
+
+**Avance (1-dic):**
+- Hechos:
+  - `runner.py`, `estadistica.py` (IC t y Wilson desde cero), `metricas.py` y `figuras.py` (las figuras de E1–E5).
+  - `PROTOCOLOS.md`: falta la revisión de los dueños.
+  - Plantilla del informe en `informe/` (compila sin advertencias, con `\pendiente{…}` donde falta texto).
+  - Borrador del resumen y de la introducción del marco teórico.
+  - `informe/ENTREGA.md` (lista de verificación y borrador del correo) y `informe/empaquetar.py` (el `.zip`).
+  - Guía de sustentación con el ejercicio 10 y `sorteo.py` para los simulacros.
+- **E2, E3 y E5 se conectan solos:**
+  - Su dueño crea `experimentos/eN_<nombre>.py` con `correr(semilla, opciones)` según el contrato de `PROTOCOLOS.md`.
+  - El runner y las figuras ya están listos.
 
 **Terminado cuando:** todas las figuras se regeneran con un comando; cada escenario tiene hipótesis,
 resultado y explicación; el PDF compila sin advertencias y cubre los 6 literales.

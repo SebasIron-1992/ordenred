@@ -1,0 +1,172 @@
+% Escenarios de prueba y análisis (≈ 8 págs.). Autor: rol 7; aportan 1 (E3, E5), 3 (E2), 4 (E4), 5 (datos).
+% Los protocolos completos están en experimentos/PROTOCOLOS.md; aquí va lo que el lector necesita.
+% Las cifras se copian de experimentos/resultados/*_resumen.csv con el código congelado (experimentos-v1).
+
+\subsection{Metodología común}\label{sec:metodologia}
+
+\paragraph{Datos.} El corpus sintético se genera muestreando la gramática y se divide con la semilla 2026
+en entrenamiento (\codigo{train}, 70\,\%), validación (\codigo{dev}, 15\,\%) y prueba (\codigo{test},
+15\,\%). El conjunto \codigo{humano} lo escribieron los integrantes sin mirar la gramática y se usa solo
+para prueba. Ningún modelo se entrena con \codigo{dev}, \codigo{test} ni \codigo{humano}; los
+hiperparámetros se eligen en \codigo{dev}. \pendiente{tamaños de cada conjunto (rol 5).}
+
+\paragraph{Repeticiones e intervalos.} Cada escenario estocástico se corre con cinco semillas
+(0--4); la semilla controla, según el escenario, la submuestra de entrenamiento, la inyección de ruido o la
+remuestra \emph{bootstrap}. Para cada métrica se reporta la media $\bar x$ sobre las semillas y el
+intervalo de confianza del 95\,\% de la $t$ de Student \cite{student},
+\begin{equation}\label{eq:ic-t}
+  \bar x \pm t_{0{,}975,\,n-1}\,\frac{s}{\sqrt n}, \qquad t_{0{,}975,\,4} = 2{,}776,
+\end{equation}
+donde $s$ es la desviación estándar muestral. Con solo cinco repeticiones el factor $t$ es casi
+$1{,}4$ veces el $1{,}96$ de la normal, así que los intervalos son deliberadamente conservadores. Cuando el
+escenario es determinista (E1), repetirlo no aporta variabilidad: se corre una vez y la proporción de
+aciertos $\hat p$ sobre $n$ órdenes se reporta con el intervalo de Wilson \cite{wilson},
+\begin{equation}\label{eq:wilson}
+  \frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}},
+  \qquad z = 1{,}96,
+\end{equation}
+que, a diferencia del intervalo de Wald $\hat p \pm z\sqrt{\hat p(1-\hat p)/n}$, no se sale de $[0,1]$ ni
+colapsa a ancho cero cuando $\hat p = 1$.
+
+\paragraph{Reproducibilidad.} Todos los números de esta sección se obtuvieron con el comando
+\begin{center}\small\codigo{PYTHONPATH=src python3 experimentos/runner.py todos --semillas 5 --figuras}\end{center}
+sobre la versión etiquetada \codigo{experimentos-v1} del repositorio (\pendiente{hash}). El comando
+escribe los CSV crudos y de resumen y regenera todas las figuras. \pendiente{máquina, sistema operativo y versión de
+Python con que se midió E5.}
+
+\begin{table}[htbp]\centering\small
+\caption{Resumen de los escenarios de prueba.}\label{tab:escenarios}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X l@{}}
+\toprule
+& Pregunta & Variable independiente & Intervalo \\
+\midrule
+E1 & ¿Qué tan bien traduce una orden bien escrita y en qué etapa falla? & conjunto (\codigo{test}, \codigo{humano}) & Wilson \\
+E2 & ¿Cuánto degrada el ruido tipográfico y cuánto recupera el corrector? & tasa de ruido, corrector, suavizado & $t$ \\
+E3 & ¿La PCFG aprendida elige la lectura correcta de una orden ambigua? & PCFG aprendida vs.\ uniforme & $t$ \\
+E4 & ¿Cómo crecen los clasificadores con los datos y qué aporta el HMM a las palabras desconocidas? & fracción de \codigo{train}, condición & $t$ \\
+E5 & ¿El tiempo del CYK crece como $O(n^3|G|)$? & longitud $n$, tamaño $|G|$ & $t$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% -------------------------------------------------------------------------------------------------
+\subsection{E1: órdenes limpias dentro de la gramática}\label{sec:e1}
+
+\paragraph{Hipótesis.} (H1a) En \codigo{test}, la intención se acierta en al menos el 95\,\% de las
+órdenes y el árbol y las reglas en al menos el 90\,\%. (H1b) Las métricas forman una escalera
+decreciente, porque cada etapa hereda los errores de la anterior; la exactitud del árbol puede quedar
+por debajo de la de formas lógicas, ya que dos árboles distintos pueden producir la misma forma lógica.
+(H1c) En \codigo{humano} todo baja, sobre todo por órdenes fuera de la cobertura de la gramática, que el
+CYK deja sin análisis.
+
+\paragraph{Configuración.} Configuración por omisión del \emph{pipeline} (corrector activo, $k = 5$),
+modelos entrenados con \codigo{train}. Una orden se considera correcta en un nivel si coincide exactamente
+con el oro: la intención; el árbol serializado; el multiconjunto de formas lógicas; la lista de reglas
+iptables o ACL, en el mismo orden.
+
+\figura[0.75\linewidth]{e1_niveles}{E1: proporción de órdenes correctas por nivel, de menos a más
+exigente, en \codigo{test} y \codigo{humano}. Los bigotes son intervalos de Wilson del 95\,\%.}{fig:e1}
+
+\paragraph{Resultados y análisis.} \pendiente{Cifras de la figura~\ref{fig:e1}; ¿se cumplen H1a--H1c?;
+cuántas órdenes de \codigo{humano} quedaron sin análisis; tabla con las cinco fallas más ilustrativas y la
+etapa en que fallan.}
+
+% -------------------------------------------------------------------------------------------------
+\subsection{E2: ruido tipográfico}\label{sec:e2}
+
+\paragraph{Hipótesis.} (H2a) Sin corrector, la exactitud cae rápido con la tasa de ruido: basta una
+palabra clave dañada («bloqea») para que la orden quede sin análisis. (H2b) El corrector de canal
+ruidoso recupera la mayor parte con ruido bajo (5--10\,\%) y pierde ventaja al 20\,\%, cuando varias
+ediciones por palabra alejan el error de la palabra correcta. (H2c) En perplejidad,
+interpolación $\le$ \emph{backoff} $<$ Laplace: el suavizado de Laplace reserva demasiada masa para los
+trigramas no vistos. (H2d) En \codigo{humano} la brecha entre suavizados crece.
+
+\paragraph{Configuración.} Ruido de 0, 5, 10, 15 y 20\,\% de los caracteres de cada orden de
+\codigo{test} (sustitución, omisión o transposición; la semilla decide dónde y cuál). Trigramas de
+palabras; los pesos de la interpolación se eligen en \codigo{dev}.
+
+\figura[\linewidth]{e2_ruido}{E2: exactitud de la regla exacta y de la intención frente a la tasa de
+ruido, con y sin corrector. Las bandas son intervalos $t$ del 95\,\% sobre cinco semillas.}{fig:e2-ruido}
+\figura{e2_perplejidad}{E2: perplejidad de los trigramas con cada suavizado en \codigo{test} y
+\codigo{humano} (menor es mejor).}{fig:e2-perplejidad}
+
+\paragraph{Resultados y análisis.} \pendiente{Con el rol 3: cifras de las figuras~\ref{fig:e2-ruido}
+y~\ref{fig:e2-perplejidad}; a partir de qué tasa deja de ayudar el corrector y por qué; relación entre
+la perplejidad y la calidad de la corrección.}
+
+% -------------------------------------------------------------------------------------------------
+\subsection{E3: ambigüedad estructural}\label{sec:e3}
+
+\paragraph{Hipótesis.} (H3a) Con la PCFG aprendida la lectura correcta queda en el primer lugar mucho más
+a menudo que con probabilidades uniformes; con las uniformes, el acierto se acerca a
+$1/(\text{número de árboles})$, porque los empates se rompen sin información. (H3b) Con la aprendida, la
+lectura correcta está casi siempre entre las dos primeras (rango recíproco medio cercano a 1).
+(H3c) Los errores restantes son adjunciones que dependen del léxico y no de la estructura, que es justo lo
+que la independencia de contexto de una PCFG no puede capturar.
+
+\paragraph{Configuración.} Subconjunto de \codigo{test} con \codigo{ambigua = true}; $k = 10$. La semilla
+controla una remuestra \emph{bootstrap} de \codigo{train} con la que se estima la PCFG aprendida, de modo
+que el intervalo refleja la variabilidad debida a los datos de entrenamiento. Las métricas se promedian
+primero sobre las órdenes de cada semilla y el intervalo se calcula entre semillas.
+
+\figura{e3_rango}{E3: en órdenes ambiguas, proporción con la lectura correcta en el primer lugar, entre
+los $k$ mejores, y rango recíproco medio, para la PCFG aprendida y la uniforme.}{fig:e3}
+
+\paragraph{Ejemplo trabajado.} \pendiente{Con el rol 1: una orden ambigua (p.\,ej.\ «bloquea el tráfico
+desde la red de invitados por el puerto 80»), sus dos árboles y el cálculo a mano de sus probabilidades
+con la PCFG aprendida; es el mismo ejercicio de la guía de sustentación.}
+
+\paragraph{Resultados y análisis.} \pendiente{Cifras de la figura~\ref{fig:e3}; ¿se cumplen H3a--H3c?}
+
+% -------------------------------------------------------------------------------------------------
+\subsection{E4: tamaño del entrenamiento y palabras desconocidas}\label{sec:e4}
+
+\paragraph{Hipótesis.} (H4a) Con poco entrenamiento (10--25\,\%), Naive Bayes iguala o supera a la
+regresión logística, porque el modelo generativo converge con menos datos; con todo \codigo{train}, la
+regresión logística lo alcanza o lo supera. (H4b) En palabras desconocidas, la etiqueta más frecuente
+acierta menos que la firma de la palabra (sufijo, dígitos), y esta menos que el HMM con Viterbi; lo que
+el HMM gana sobre la firma es el aporte del contexto, es decir, de las probabilidades de transición.
+
+\paragraph{Configuración.} Submuestras anidadas del 10, 25, 50 y 100\,\% de \codigo{train} (el 10\,\%
+está dentro del 25\,\%, etc., lo que reduce la varianza de la curva), evaluadas en \codigo{dev}. La
+regresión logística se entrena con 1000 épocas y tasa 0,5. Como el corpus sintético tiene vocabulario
+cerrado, las palabras desconocidas se crean retirando de \codigo{train} el 10\,\% del vocabulario
+(condición «retenido»).
+
+\figura{e4_curvas}{E4: exactitud de la intención frente al porcentaje de \codigo{train} usado (eje
+logarítmico), para Naive Bayes y regresión logística. Bandas: IC $t$ del 95\,\%.}{fig:e4-curvas}
+\figura{e4_hmm_desconocidas}{E4: exactitud del etiquetado en palabras desconocidas del HMM con Viterbi
+frente a dos líneas base sin contexto.}{fig:e4-hmm}
+\figura[\linewidth]{e4_confusion}{E4: matrices de confusión de la intención con todo \codigo{train}.
+Son idénticas entre semillas (Naive Bayes es determinista y la regresión logística usa una semilla
+interna fija).}{fig:e4-confusion}
+
+\paragraph{Resultados y análisis.} \pendiente{Con el rol 4: cifras de las figuras~\ref{fig:e4-curvas}
+a~\ref{fig:e4-confusion}; ¿se cumplen H4a y H4b?; qué intenciones se confunden y por qué.}
+
+% -------------------------------------------------------------------------------------------------
+\subsection{E5: escalabilidad del CYK}\label{sec:e5}
+
+\paragraph{Hipótesis.} (H5a) Con la gramática fija, la pendiente de $\log t$ contra $\log n$ es cercana a
+3, aunque con $n$ pequeño puede salir menor porque dominan los costos fijos. (H5b) Con $n$ fijo, el
+tiempo crece aproximadamente lineal con el número de reglas binarias $|G|$. (H5c) Guardar los $k$ mejores
+por celda multiplica el tiempo por un factor que depende de $k$, pero no cambia la pendiente en $n$.
+
+\paragraph{Configuración.} Órdenes de 4, 8, 12, 16, 24 y 32 palabras (las largas encadenan
+complementos); la gramática real y versiones ampliadas con 2, 4 y 8 veces sus reglas binarias, con no
+terminales de relleno que nunca derivan la oración. Cada medición es la mediana de cinco repeticiones
+tras una de calentamiento. La pendiente se ajusta por mínimos cuadrados sobre $(\log n, \log t)$.
+
+\figura{e5_tiempos}{E5: tiempo del CYK frente a la longitud de la orden, en escala log-log, para cada
+tamaño de gramática. La recta discontinua tiene pendiente 3; la leyenda da la pendiente ajustada de cada
+serie.}{fig:e5}
+
+\paragraph{Resultados y análisis.} \pendiente{Con el rol 1: pendientes en $n$ y en $|G|$; ¿se cumple
+$O(n^3|G|)$?; qué tan lejos está una orden real (≈ 10 palabras) de ser un problema de rendimiento.}
+
+% -------------------------------------------------------------------------------------------------
+\subsection{Discusión}\label{sec:discusion}
+\pendiente{Rol 7, al final: qué etapa limita más al sistema, cómo se relacionan los escenarios entre sí
+(p.\,ej.\ los errores de E1 en \codigo{humano} y la cobertura de la gramática; el ruido de E2 y las
+palabras desconocidas de E4), y amenazas a la validez (corpus sintético generado por la misma gramática,
+conjunto humano pequeño, cinco semillas).}
