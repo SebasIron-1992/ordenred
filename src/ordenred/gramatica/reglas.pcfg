@@ -1,0 +1,114 @@
+# Gramatica PCFG Produccion v2 - OrdenRed (Chomsky Normal Form)
+# Formato: NoTerminal -> Simbolos... [Probabilidad]
+
+S -> ACCION ORDEN [0.8]
+S -> ACCION_RELL ORDEN [0.2]
+
+ACCION_RELL -> ACCION RELLENO [1.0]
+
+RELLENO -> "trafico" [0.4]
+RELLENO -> "paquetes" [0.3]
+RELLENO -> "conexiones" [0.3]
+
+ORDEN -> TRAFICO_CON_PUERTO [0.5]
+ORDEN -> TRAFICO_SIN_PUERTO [0.5]
+
+# Binarizacion de trafico con puerto
+TRAFICO_CON_PUERTO -> T1 PUERTO [0.5]
+TRAFICO_CON_PUERTO -> T3 PUERTO [0.5]
+
+T1 -> T2 DESTINO [1.0]
+T2 -> PROTOCOLO ORIGEN [1.0]
+
+T3 -> ORIGEN_DESTINO PROTOCOLO [1.0]
+ORIGEN_DESTINO -> ORIGEN DESTINO [1.0]
+
+# Binarizacion de trafico sin puerto
+TRAFICO_SIN_PUERTO -> PROTOCOLO ORIGEN_DESTINO [0.6]
+TRAFICO_SIN_PUERTO -> ORIGEN_DESTINO PROTOCOLO [0.4]
+
+# Origenes y Destinos
+ORIGEN -> PREP_ORI DET_HOST_IP [0.4]
+ORIGEN -> PREP_ORI DET_RED_IP [0.2]
+ORIGEN -> PREP_ORI ANY [0.2]
+ORIGEN -> PREP_ORI IP_HOST [0.2]
+
+DESTINO -> PREP_DES DET_HOST_IP [0.4]
+DESTINO -> PREP_DES DET_RED_IP [0.2]
+DESTINO -> PREP_DES ANY [0.2]
+DESTINO -> PREP_DES IP_HOST [0.2]
+
+DET_HOST_IP -> MOD_HOST IP_HOST [1.0]
+DET_RED_IP -> MOD_RED IP_RED [1.0]
+
+# Estructura de Puerto y Servicios
+PUERTO -> PREP_PORT PORT_VAL [1.0]
+
+PORT_VAL -> NUM_PORT [0.5]
+PORT_VAL -> NOM_SERV [0.3]
+PORT_VAL -> PORT_RANGE [0.2]
+
+PORT_RANGE -> NUM_PORT PORT_HYPHEN_NUM [1.0]
+PORT_HYPHEN_NUM -> HYPHEN NUM_PORT [1.0]
+
+# Vocabulario de Terminales (Lexico entre comillas)
+ACCION -> "permitir" [0.25]
+ACCION -> "denegar" [0.20]
+ACCION -> "bloquear" [0.20]
+ACCION -> "aceptar" [0.15]
+ACCION -> "rechazar" [0.10]
+ACCION -> "descartar" [0.10]
+
+PROTOCOLO -> "tcp" [0.35]
+PROTOCOLO -> "udp" [0.30]
+PROTOCOLO -> "icmp" [0.20]
+PROTOCOLO -> "ip" [0.15]
+
+PREP_ORI -> "de" [0.35]
+PREP_ORI -> "desde" [0.35]
+PREP_ORI -> "origen" [0.30]
+
+PREP_DES -> "a" [0.35]
+PREP_DES -> "hacia" [0.35]
+PREP_DES -> "destino" [0.30]
+
+PREP_PORT -> "puerto" [0.50]
+PREP_PORT -> "port" [0.25]
+PREP_PORT -> "servicio" [0.25]
+
+ANY -> "cualquiera" [0.5]
+ANY -> "todo" [0.3]
+ANY -> "todos" [0.2]
+
+MOD_HOST -> "host" [0.5]
+MOD_HOST -> "ip" [0.3]
+MOD_HOST -> "servidor" [0.2]
+
+MOD_RED -> "red" [0.5]
+MOD_RED -> "subred" [0.5]
+
+HYPHEN -> "-" [1.0]
+
+# Direcciones IP representativas
+IP_HOST -> "192.168.1.1" [0.2]
+IP_HOST -> "10.0.0.1" [0.2]
+IP_HOST -> "172.16.0.2" [0.2]
+IP_HOST -> "192.168.1.5" [0.2]
+IP_HOST -> "8.8.8.8" [0.2]
+
+# Subredes CIDR
+IP_RED -> "192.168.1.0/24" [0.25]
+IP_RED -> "10.0.0.0/8" [0.25]
+IP_RED -> "172.16.0.0/16" [0.25]
+IP_RED -> "192.168.100.0/24" [0.25]
+
+# Puertos y nombres de servicio
+NUM_PORT -> "80" [0.25]
+NUM_PORT -> "443" [0.25]
+NUM_PORT -> "22" [0.25]
+NUM_PORT -> "53" [0.25]
+
+NOM_SERV -> "http" [0.25]
+NOM_SERV -> "https" [0.25]
+NOM_SERV -> "ssh" [0.25]
+NOM_SERV -> "dns" [0.25]
