@@ -1,113 +1,141 @@
+"""Escenario E3 · Ambigüedad estructural. Dueño del código: rol 1 (adaptado al contrato del runner, rol 7).
+
+Pregunta: cuando la gramática da varios árboles para una orden, ¿la PCFG con probabilidades aprendidas del
+treebank (MLE, AIMA 4.ª ed. global §24.3.2) pone la lectura correcta más arriba que una PCFG con
+probabilidades uniformes? Protocolo completo en experimentos/PROTOCOLOS.md.
+
+Por cada semilla:
+1. Se toma una remuestra *bootstrap* de `train` (la semilla controla la remuestra) y con sus árboles de oro
+   se reestiman las probabilidades de la gramática por conteo, con suavizado aditivo α (por omisión 0,5,
+   para que una regla que la remuestra no vio no deje órdenes sin análisis).
+2. La PCFG uniforme tiene las mismas reglas, con P(A → β) = 1 / |reglas de A|.
+3. Cada orden de `test` marcada `ambigua` se analiza con el CYK (k mejores) bajo las dos gramáticas y se
+   busca el árbol de oro entre los k devueltos.
+
+Empates: con la PCFG uniforme muchos árboles tienen exactamente la misma probabilidad y el orden en que el
+CYK los devuelve es arbitrario. Para no premiar ese orden, el rango se mide como el **rango esperado si los
+empates se rompen al azar**: si g árboles tienen probabilidad estrictamente mayor que el de oro y e más la
+tienen igual, el oro queda en una posición uniforme entre g + 1 y g + e + 1. De ahí:
+    top1            = P(posición = 1)        = 1/(e + 1) si g = 0, si no 0
+    rango_reciproco = E[1 / posición]        = media de 1/r para r = g + 1 … g + e + 1
+    rango           = E[posición]            = g + 1 + e/2
+    en_k            = el árbol de oro está entre los k devueltos
+(si el oro no está entre los k: rango vacío, top1 = 0, rango_reciproco = 0).
+
+Contrato del runner: `correr(semilla, opciones) -> list[dict]` con filas de la tabla "rango":
+    pcfg ("aprendida" | "uniforme"), semilla, id, n_tokens, n_arboles, rango, top1, en_k, rango_reciproco
+opciones: "fixtures" (mini gramática y mini corpus), "k" (10), "suavizado" (0,5).
 """
-Experimento E3: Analisis Avanzado de Ambiguedad Estructural en Parser CYK
-Ref: AIMA 4ta Ed., Seccion 24.2 (PCFG) y Seccion 24.3.2 (MLE)
-Compara la efectividad de una PCFG probabilistica (MLE) contra una uniforme
-"""
-import json
-import csv
-from collections import defaultdict
+from __future__ import annotations
+
+import math
+import random
+import sys
 from pathlib import Path
-from ordenred.pcfg import PCFG
-from ordenred.cyk import ParserCYK
 
-DATOS = Path("datos")
-RESULTADOS = Path("experimentos/resultados")
-RESULTADOS.mkdir(parents=True, exist_ok=True)
+RAIZ = Path(__file__).resolve().parent.parent
+if str(RAIZ / "src") not in sys.path:
+    sys.path.insert(0, str(RAIZ / "src"))
 
-def cargar_oraciones_ambiguas(ruta_jsonl):
-    oraciones = []
-    if not ruta_jsonl.exists():
-        return oraciones
-    with open(ruta_jsonl, "r", encoding="utf-8") as f:
-        for line in f:
-            reg = json.loads(line)
-            if reg.get("ambigua", False):
-                oraciones.append((reg["tokens"], reg.get("arbol_oro", "")))
-    return oraciones
+from ordenred.arbol import a_corchetes, desde_corchetes  # noqa: E402
+from ordenred.corpus import cargar_jsonl  # noqa: E402
+from ordenred.cyk import ParserCYK  # noqa: E402
+from ordenred.pcfg import PCFG  # noqa: E402
+from ordenred.tokenizador import tokenizar  # noqa: E402
 
-def crear_gramatica_uniforme(pcfg_base):
-    conteo_por_lhs = defaultdict(int)
-    for r in pcfg_base.reglas:
-        conteo_por_lhs[r.izq] += 1
-        
-    g_uniforme = PCFG()
-    for r in pcfg_base.reglas:
-        prob_unif = 1.0 / conteo_por_lhs[r.izq]
-        g_uniforme.agregar_regla(r.izq, r.der, prob_unif)
-    return g_uniforme
+GRAMATICA = RAIZ / "src" / "ordenred" / "gramatica" / "reglas.pcfg"
+DATOS = RAIZ / "datos"
+FIXTURES = RAIZ / "tests" / "fixtures"
+K = 10
+SUAVIZADO = 0.5
+_TOL = 1e-9
 
-def generar_bateria_pruebas_contingencia():
-    print("Corpus test.jsonl no encontrado. Usando bateria cientifica de contingencia (10 casos).")
-    return [
-        (["permitir", "tcp", "todo"], 
-         "(S (ACCION permitir) (ORDEN (TRAFICO_SIN_PUERTO (PROTOCOLO tcp) (ORIGEN_DESTINO (ORIGEN (PREP_ORI de) (ANY cualquiera)) (DESTINO (PREP_DES a) (ANY todo))))))"),
-        (["bloquear", "tcp", "de", "192.168.1.1", "a", "10.0.0.1", "puerto", "80"], 
-         "(S (ACCION bloquear) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (IP_HOST 192.168.1.1))) (DESTINO (PREP_DES a) (IP_HOST 10.0.0.1))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NUM_PORT 80))))))"),
-        (["bloquear", "udp", "desde", "172.16.0.2", "hacia", "8.8.8.8", "port", "53"], 
-         "(S (ACCION bloquear) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO udp) (ORIGEN (PREP_ORI desde) (IP_HOST 172.16.0.2))) (DESTINO (PREP_DES hacia) (IP_HOST 8.8.8.8))) (PUERTO (PREP_PORT port) (PORT_VAL (NUM_PORT 53))))))"),
-        (["denegar", "ip", "de", "host", "192.168.1.5", "a", "cualquiera"], 
-         "(S (ACCION denegar) (ORDEN (TRAFICO_SIN_PUERTO (PROTOCOLO ip) (ORIGEN_DESTINO (ORIGEN (PREP_ORI de) (DET_HOST_IP (MOD_HOST host) (IP_HOST 192.168.1.5))) (DESTINO (PREP_DES a) (ANY cualquiera))))))"),
-        (["permitir", "tcp", "de", "red", "192.168.1.0/24", "hacia", "subred", "10.0.0.0/8", "puerto", "22"], 
-         "(S (ACCION permitir) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_RED_IP (MOD_RED red) (IP_RED 192.168.1.0/24))))) (DESTINO (PREP_DES hacia) (DET_RED_IP (MOD_RED subred) (IP_RED 10.0.0.0/8)))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NUM_PORT 22))))))"),
-        (["aceptar", "tcp", "de", "host", "192.168.1.1", "a", "8.8.8.8", "puerto", "http"], 
-         "(S (ACCION aceptar) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_HOST_IP (MOD_HOST host) (IP_HOST 192.168.1.1))))) (DESTINO (PREP_DES a) (IP_HOST 8.8.8.8))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NOM_SERV http))))))"),
-        (["rechazar", "udp", "de", "10.0.0.1", "a", "192.168.1.5", "servicio", "dns"], 
-         "(S (ACCION rechazar) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO udp) (ORIGEN (PREP_ORI de) (IP_HOST 10.0.0.1)))) (DESTINO (PREP_DES a) (IP_HOST 192.168.1.5))) (PUERTO (PREP_PORT servicio) (PORT_VAL (NOM_SERV dns))))))"),
-        (["permitir", "udp", "de", "cualquiera", "a", "cualquiera", "puerto", "53"], 
-         "(S (ACCION permitir) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO udp) (ORIGEN (PREP_ORI de) (ANY cualquiera)))) (DESTINO (PREP_DES a) (ANY cualquiera))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NUM_PORT 53))))))"),
-        (["descartar", "icmp", "de", "red", "172.16.0.0/16", "a", "subred", "192.168.100.0/24"], 
-         "(S (ACCION descartar) (ORDEN (TRAFICO_SIN_PUERTO (PROTOCOLO icmp) (ORIGEN_DESTINO (ORIGEN (PREP_ORI de) (DET_RED_IP (MOD_RED red) (IP_RED 172.16.0.0/16))) (DESTINO (PREP_DES a) (DET_RED_IP (MOD_RED subred) (IP_RED 192.168.100.0/24)))))))"),
-        (["bloquear", "tcp", "de", "host", "192.168.1.1", "a", "subred", "10.0.0.0/8", "puerto", "port", "80"], 
-         "(S (ACCION bloquear) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_HOST_IP (MOD_HOST host) (IP_HOST 192.168.1.1))))) (DESTINO (PREP_DES a) (DET_RED_IP (MOD_RED subred) (IP_RED 10.0.0.0/8)))) (PUERTO (PREP_PORT port) (PORT_VAL (NUM_PORT 80))))))")
-    ]
 
-def correr_experimento():
-    print("Iniciando Experimento E3 Avanzado...")
-    pcfg_mle = PCFG.desde_archivo("src/ordenred/gramatica/reglas.pcfg")
-    if (DATOS / "train.jsonl").exists():
-        pcfg_mle.estimar_desde_treebank(DATOS / "train.jsonl")
-        
-    pcfg_uniforme = crear_gramatica_uniforme(pcfg_mle)
-    
-    oraciones_test = cargar_oraciones_ambiguas(DATOS / "test.jsonl")
-    if not oraciones_test:
-        oraciones_test = generar_bateria_pruebas_contingencia()
-        
-    parser_mle = ParserCYK(pcfg_mle)
-    parser_unif = ParserCYK(pcfg_uniforme)
-    
-    resultados = []
-    
-    for i, (tokens, arbol_oro) in enumerate(oraciones_test):
-        arboles_mle = parser_mle.analizar(tokens, k=5)
-        rango_mle = -1
-        for idx, arb in enumerate(arboles_mle):
-            if str(arb).replace(" ", "") == arbol_oro.replace(" ", ""):
-                rango_mle = idx + 1
-                break
-                
-        arboles_unif = parser_unif.analizar(tokens, k=5)
-        rango_unif = -1
-        for idx, arb in enumerate(arboles_unif):
-            if str(arb).replace(" ", "") == arbol_oro.replace(" ", ""):
-                rango_unif = idx + 1
-                break
-                
-        resultados.append({
-            "id": i,
-            "longitud": len(tokens),
-            "rango_mle": rango_mle if rango_mle != -1 else "No_Encontrado",
-            "rango_unif": rango_unif if rango_unif != -1 else "No_Encontrado"
-        })
-        print(f"Oración #{i+1:2} | Longitud: {len(tokens):2} | Rango MLE: {rango_mle if rango_mle != -1 else 'N/A':3} | Rango Unif: {rango_unif if rango_unif != -1 else 'N/A'}")
-        
-    ruta_csv = RESULTADOS / "resultados_e3.csv"
-    with open(ruta_csv, mode="w", encoding="utf-8", newline="") as f:
-        escritor = csv.DictWriter(f, fieldnames=["id", "longitud", "rango_mle", "rango_unif"])
-        escritor.writeheader()
-        escritor.writerows(resultados)
-        
-    print(f"\n¡Experimento E3 completado con éxito! Resultados guardados en: {ruta_csv}")
+def _rutas(opciones: dict) -> tuple[Path, Path, Path]:
+    if opciones.get("fixtures"):
+        return FIXTURES / "mini.pcfg", FIXTURES / "mini_corpus.jsonl", FIXTURES / "mini_corpus.jsonl"
+    rutas = (GRAMATICA, DATOS / "train.jsonl", DATOS / "test.jsonl")
+    for r in rutas:
+        if not r.is_file():
+            raise FileNotFoundError(f"falta {r.relative_to(RAIZ)} (el corpus lo genera el rol 5)")
+    return rutas
+
+
+def arbol_de_oro(registro: dict):
+    """El árbol de oro con sus tokens, para que las hojas tengan su terminal ("<IP>", …)."""
+    return desde_corchetes(registro["arbol"], tokenizar(registro["orden"]))
+
+
+def pcfg_uniforme(base: PCFG) -> PCFG:
+    """Mismas reglas que `base`, con probabilidad uniforme entre las reglas de cada no terminal."""
+    por_izq: dict[str, int] = {}
+    for r in base.reglas:
+        por_izq[r.izq] = por_izq.get(r.izq, 0) + 1
+    g = PCFG(base.simbolo_inicial)
+    for r in base.reglas:
+        g.agregar_regla(r.izq, r.der, 1.0 / por_izq[r.izq])
+    g.validar_consistencia()
+    return g
+
+
+def pcfg_aprendida(ruta_gramatica: Path, registros_train: list[dict], semilla: int, suavizado: float) -> PCFG:
+    """Reestima la gramática por MLE sobre una remuestra bootstrap de train (mismo tamaño, con reemplazo)."""
+    rng = random.Random(semilla)
+    con_arbol = [r for r in registros_train if r.get("arbol")]
+    if not con_arbol:
+        raise RuntimeError("train no trae árboles de oro: no se puede estimar la PCFG")
+    remuestra = [con_arbol[rng.randrange(len(con_arbol))] for _ in con_arbol]
+    g = PCFG.desde_archivo(ruta_gramatica)
+    g.estimar_desde_treebank([arbol_de_oro(r) for r in remuestra], suavizado=suavizado)
+    return g
+
+
+def medir_rango(arboles: list, oro: str) -> dict:
+    """Rango del árbol de oro entre los k devueltos, con empates rotos al azar (ver docstring del módulo)."""
+    serializados = [a_corchetes(a) for a in arboles]
+    if oro not in serializados:
+        return {"rango": None, "top1": 0.0, "en_k": False, "rango_reciproco": 0.0}
+    lp = arboles[serializados.index(oro)].logprob
+    mayores = sum(1 for a in arboles if a.logprob > lp + _TOL)
+    iguales = sum(1 for a in arboles if abs(a.logprob - lp) <= _TOL) - 1
+    posiciones = range(mayores + 1, mayores + iguales + 2)
+    return {
+        "rango": mayores + 1 + iguales / 2,
+        "top1": 1.0 / (iguales + 1) if mayores == 0 else 0.0,
+        "en_k": True,
+        "rango_reciproco": math.fsum(1.0 / r for r in posiciones) / len(posiciones),
+    }
+
+
+def correr(semilla: int, opciones: dict | None = None) -> list[dict]:
+    opciones = opciones or {}
+    k = opciones.get("k", K)
+    ruta_g, ruta_train, ruta_test = _rutas(opciones)
+    train = cargar_jsonl(ruta_train)
+    ambiguas = [r for r in cargar_jsonl(ruta_test) if r.get("ambigua") and r.get("arbol")]
+    if not ambiguas:
+        raise RuntimeError(f"{ruta_test.name} no tiene órdenes con ambigua = true y árbol de oro")
+
+    aprendida = pcfg_aprendida(ruta_g, train, semilla, opciones.get("suavizado", SUAVIZADO))
+    gramaticas = {"aprendida": aprendida, "uniforme": pcfg_uniforme(PCFG.desde_archivo(ruta_g))}
+
+    filas = []
+    for nombre, g in gramaticas.items():
+        parser = ParserCYK(g)
+        for r in ambiguas:
+            tokens = tokenizar(r["orden"])
+            arboles = parser.analizar([t.terminal for t in tokens], k=k, tokens=tokens)
+            filas.append({"tabla": "rango", "pcfg": nombre, "semilla": semilla, "id": r["id"],
+                          "n_tokens": len(tokens), "n_arboles": len(arboles), **medir_rango(arboles, r["arbol"])})
+    return filas
+
 
 if __name__ == "__main__":
-    correr_experimento()
+    import argparse
+
+    p = argparse.ArgumentParser(description="E3 · Ambigüedad estructural (también: runner.py E3).")
+    p.add_argument("--fixtures", action="store_true")
+    p.add_argument("--semilla", type=int, default=0)
+    a = p.parse_args()
+    for f in correr(a.semilla, {"fixtures": a.fixtures}):
+        print(f)
