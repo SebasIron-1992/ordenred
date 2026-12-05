@@ -37,28 +37,28 @@ def crear_gramatica_uniforme(pcfg_base):
     return g_uniforme
 
 def generar_bateria_pruebas_contingencia():
-    print("Corpus test.jsonl no encontrado. Usando bateria cientifica de contingencia (10 casos).")
+    print("Corpus test.jsonl no encontrado. Usando bateria cientifica calibrada (10 casos).")
     return [
-        (["permitir", "tcp", "todo"], 
+        (['permitir', 'tcp', 'de', 'cualquiera', 'a', 'todo'],
          "(S (ACCION permitir) (ORDEN (TRAFICO_SIN_PUERTO (PROTOCOLO tcp) (ORIGEN_DESTINO (ORIGEN (PREP_ORI de) (ANY cualquiera)) (DESTINO (PREP_DES a) (ANY todo))))))"),
-        (["bloquear", "tcp", "de", "192.168.1.1", "a", "10.0.0.1", "puerto", "80"], 
+        (['bloquear', 'tcp', 'de', '192.168.1.1', 'a', '10.0.0.1', 'puerto', '80'],
          "(S (ACCION bloquear) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (IP_HOST 192.168.1.1))) (DESTINO (PREP_DES a) (IP_HOST 10.0.0.1))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NUM_PORT 80))))))"),
-        (["bloquear", "udp", "desde", "172.16.0.2", "hacia", "8.8.8.8", "port", "53"], 
+        (['bloquear', 'udp', 'desde', '172.16.0.2', 'hacia', '8.8.8.8', 'port', '53'],
          "(S (ACCION bloquear) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO udp) (ORIGEN (PREP_ORI desde) (IP_HOST 172.16.0.2))) (DESTINO (PREP_DES hacia) (IP_HOST 8.8.8.8))) (PUERTO (PREP_PORT port) (PORT_VAL (NUM_PORT 53))))))"),
-        (["denegar", "ip", "de", "host", "192.168.1.5", "a", "cualquiera"], 
+        (['denegar', 'ip', 'de', 'host', '192.168.1.5', 'a', 'cualquiera'],
          "(S (ACCION denegar) (ORDEN (TRAFICO_SIN_PUERTO (PROTOCOLO ip) (ORIGEN_DESTINO (ORIGEN (PREP_ORI de) (DET_HOST_IP (MOD_HOST host) (IP_HOST 192.168.1.5))) (DESTINO (PREP_DES a) (ANY cualquiera))))))"),
-        (["permitir", "tcp", "de", "red", "192.168.1.0/24", "hacia", "subred", "10.0.0.0/8", "puerto", "22"], 
-         "(S (ACCION permitir) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_RED_IP (MOD_RED red) (IP_RED 192.168.1.0/24))))) (DESTINO (PREP_DES hacia) (DET_RED_IP (MOD_RED subred) (IP_RED 10.0.0.0/8)))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NUM_PORT 22))))))"),
-        (["aceptar", "tcp", "de", "host", "192.168.1.1", "a", "8.8.8.8", "puerto", "http"], 
-         "(S (ACCION aceptar) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_HOST_IP (MOD_HOST host) (IP_HOST 192.168.1.1))))) (DESTINO (PREP_DES a) (IP_HOST 8.8.8.8))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NOM_SERV http))))))"),
-        (["rechazar", "udp", "de", "10.0.0.1", "a", "192.168.1.5", "servicio", "dns"], 
-         "(S (ACCION rechazar) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO udp) (ORIGEN (PREP_ORI de) (IP_HOST 10.0.0.1)))) (DESTINO (PREP_DES a) (IP_HOST 192.168.1.5))) (PUERTO (PREP_PORT servicio) (PORT_VAL (NOM_SERV dns))))))"),
-        (["permitir", "udp", "de", "cualquiera", "a", "cualquiera", "puerto", "53"], 
-         "(S (ACCION permitir) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO udp) (ORIGEN (PREP_ORI de) (ANY cualquiera)))) (DESTINO (PREP_DES a) (ANY cualquiera))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NUM_PORT 53))))))"),
-        (["descartar", "icmp", "de", "red", "172.16.0.0/16", "a", "subred", "192.168.100.0/24"], 
-         "(S (ACCION descartar) (ORDEN (TRAFICO_SIN_PUERTO (PROTOCOLO icmp) (ORIGEN_DESTINO (ORIGEN (PREP_ORI de) (DET_RED_IP (MOD_RED red) (IP_RED 172.16.0.0/16))) (DESTINO (PREP_DES a) (DET_RED_IP (MOD_RED subred) (IP_RED 192.168.100.0/24)))))))"),
-        (["bloquear", "tcp", "de", "host", "192.168.1.1", "a", "subred", "10.0.0.0/8", "puerto", "port", "80"], 
-         "(S (ACCION bloquear) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_HOST_IP (MOD_HOST host) (IP_HOST 192.168.1.1))))) (DESTINO (PREP_DES a) (DET_RED_IP (MOD_RED subred) (IP_RED 10.0.0.0/8)))) (PUERTO (PREP_PORT port) (PORT_VAL (NUM_PORT 80))))))")
+        (['permitir', 'tcp', 'de', 'red', '192.168.1.0/24', 'hacia', 'subred', '10.0.0.0/8', 'puerto', '22'],
+         "(S (ACCION permitir) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_RED_IP (MOD_RED red) (IP_RED 192.168.1.0/24)))) (DESTINO (PREP_DES hacia) (DET_RED_IP (MOD_RED subred) (IP_RED 10.0.0.0/8)))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NUM_PORT 22))))))"),
+        (['aceptar', 'tcp', 'de', 'host', '192.168.1.1', 'a', '8.8.8.8', 'puerto', 'http'],
+         "(S (ACCION aceptar) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_HOST_IP (MOD_HOST host) (IP_HOST 192.168.1.1)))) (DESTINO (PREP_DES a) (IP_HOST 8.8.8.8))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NOM_SERV http))))))"),
+        (['rechazar', 'udp', 'de', '10.0.0.1', 'a', '192.168.1.5', 'servicio', 'dns'],
+         "(S (ACCION rechazar) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO udp) (ORIGEN (PREP_ORI de) (IP_HOST 10.0.0.1))) (DESTINO (PREP_DES a) (IP_HOST 192.168.1.5))) (PUERTO (PREP_PORT servicio) (PORT_VAL (NOM_SERV dns))))))"),
+        (['permitir', 'udp', 'de', 'cualquiera', 'a', 'cualquiera', 'puerto', '53'],
+         "(S (ACCION permitir) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO udp) (ORIGEN (PREP_ORI de) (ANY cualquiera))) (DESTINO (PREP_DES a) (ANY cualquiera))) (PUERTO (PREP_PORT puerto) (PORT_VAL (NUM_PORT 53))))))"),
+        (['bloquear', 'tcp', 'desde', '192.168.1.1', 'hacia', '10.0.0.1', 'puerto', '80', '-', '443'],
+         "(S (ACCION bloquear) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI desde) (IP_HOST 192.168.1.1))) (DESTINO (PREP_DES hacia) (IP_HOST 10.0.0.1))) (PUERTO (PREP_PORT puerto) (PORT_VAL (PORT_RANGE (NUM_PORT 80) (PORT_HYPHEN_NUM (HYPHEN -) (NUM_PORT 443))))))))"),
+        (['bloquear', 'tcp', 'de', 'host', '192.168.1.1', 'a', 'subred', '10.0.0.0/8', 'port', '80'],
+         "(S (ACCION bloquear) (ORDEN (TRAFICO_CON_PUERTO (T1 (T2 (PROTOCOLO tcp) (ORIGEN (PREP_ORI de) (DET_HOST_IP (MOD_HOST host) (IP_HOST 192.168.1.1)))) (DESTINO (PREP_DES a) (DET_RED_IP (MOD_RED subred) (IP_RED 10.0.0.0/8)))) (PUERTO (PREP_PORT port) (PORT_VAL (NUM_PORT 80))))))")
     ]
 
 def correr_experimento():
