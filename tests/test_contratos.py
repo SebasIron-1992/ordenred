@@ -31,7 +31,7 @@ LM = ngramas.ModeloNGramas(2)
 
 # (nombre, función que llama al stub)
 PENDIENTES = [
-    ("tokenizar (rol 5)", lambda: tokenizador.tokenizar("bloquea ssh")),
+    # --- ROL 5: tokenizar implementado ---
     ("ModeloNGramas.entrenar (rol 3)", lambda: LM.entrenar([["a"]])),
     ("ModeloNGramas.ajustar_lambdas (rol 3)", lambda: LM.ajustar_lambdas([["a"]])),
     ("ModeloNGramas.logprob (rol 3)", lambda: LM.logprob(["a"])),
